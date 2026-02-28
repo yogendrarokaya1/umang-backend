@@ -11,7 +11,7 @@ interface UserData {
     updatedAt: string;
     [key: string]: unknown;
 }
-{}
+
 export const setAuthToken = async (token: string) => {
     const cookieStore = await cookies();
     cookieStore.set({
