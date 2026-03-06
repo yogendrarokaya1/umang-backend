@@ -35,8 +35,13 @@ export const handleGetAllUsers = async (
             return {
                 success: true,
                 message: 'Get all users successful',
-                data: response.data,
-                pagination: response.pagination
+                data: response.users,           // ← was response.data
+                pagination: {
+                    page:       response.page,
+                    totalPages: response.totalPages,
+                    total:      response.total,
+                    size:       currentSize,
+                }
             }
         }
         return {
@@ -50,6 +55,7 @@ export const handleGetAllUsers = async (
         }
     }
 }
+
 export const handleGetOneUser = async (id: string) => {
     try {
         const response = await getUserById(id);

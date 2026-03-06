@@ -1,37 +1,48 @@
 "use client";
 import { Controller, useForm } from "react-hook-form";
-import { UserData, UserSchema } from "@/app/admin/users/schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRef, useState, useTransition } from "react";
-import Link from "next/link";
 import { toast } from "react-toastify";
 import { handleUpdateUser } from "@/lib/actions/admin/user-action";
 import Image from "next/image";
-export default function UpdateUserForm(
-    { user }: { user: any }
-) {
+import z from "zod";
 
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+
+const updateUserSchema = z.object({
+    fullName: z.string().min(2, { message: "Minimum 2 characters" }).optional(),
+    email:    z.string().email({ message: "Enter a valid email" }).optional(),
+    username: z.string().min(3, { message: "Minimum 3 characters" }).optional(),
+    image:    z.instanceof(File)
+        .optional()
+        .refine((file) => !file || file.size <= MAX_FILE_SIZE, { message: "Max file size is 5MB" })
+        .refine((file) => !file || ACCEPTED_IMAGE_TYPES.includes(file.type), { message: "Only .jpg, .jpeg, .png and .webp" }),
+});
+
+type UpdateUserData = z.infer<typeof updateUserSchema>;
+
+export default function UpdateUserForm({ user }: { user: any }) {
     const [pending, startTransition] = useTransition();
-    const { register, handleSubmit, control, reset, formState: { errors, isSubmitting } } = useForm<Partial<UserData>>({
-        resolver: zodResolver(UserSchema.partial()),
-        defaultValues: {
-            firstName: user.firstName || '',
-            lastName: user.lastName || '',
-            email: user.email || '',
-            username: user.username || '',
-            image: undefined,
-        }
-    });
-    const [error, setError] = useState<string | null>(null);
+    const [error, setError]          = useState<string | null>(null);
     const [previewImage, setPreviewImage] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const { register, handleSubmit, control, reset, formState: { errors, isSubmitting } } =
+        useForm<UpdateUserData>({
+            resolver: zodResolver(updateUserSchema),
+            defaultValues: {
+                fullName: user.fullName || '',
+                email:    user.email    || '',
+                username: user.username || '',
+                image:    undefined,
+            },
+        });
 
     const handleImageChange = (file: File | undefined, onChange: (file: File | undefined) => void) => {
         if (file) {
             const reader = new FileReader();
-            reader.onloadend = () => {
-                setPreviewImage(reader.result as string);
-            };
+            reader.onloadend = () => setPreviewImage(reader.result as string);
             reader.readAsDataURL(file);
         } else {
             setPreviewImage(null);
@@ -42,58 +53,42 @@ export default function UpdateUserForm(
     const handleDismissImage = (onChange?: (file: File | undefined) => void) => {
         setPreviewImage(null);
         onChange?.(undefined);
-        if (fileInputRef.current) {
-            fileInputRef.current.value = '';
-        }
+        if (fileInputRef.current) fileInputRef.current.value = '';
     };
 
-    const onSubmit = async (data: Partial<UserData>) => {
+    const onSubmit = async (data: UpdateUserData) => {
         setError(null);
         startTransition(async () => {
             try {
                 const formData = new FormData();
-                if (data.firstName) {
-                    formData.append('firstName', data.firstName);
-                }
-                if (data.lastName) {
-                    formData.append('lastName', data.lastName);
-                }
-                if (data.email) {
-                    formData.append('email', data.email);
-                }
-                if (data.username) {
-                    formData.append('username', data.username);
-                }
+                if (data.fullName) formData.append('fullName', data.fullName);
+                if (data.email)    formData.append('email',    data.email);
+                if (data.username) formData.append('username', data.username);
+                if (data.image)    formData.append('image',    data.image);
 
-                if (data.image) {
-                    formData.append('image', data.image);
-                }
                 const response = await handleUpdateUser(user._id, formData);
+                if (!response.success) throw new Error(response.message || 'Update failed');
 
-                if (!response.success) {
-                    throw new Error(response.message || 'Update profile failed');
-                }
                 reset();
                 handleDismissImage();
-                toast.success('Profile Updated successfully');
-
-            } catch (error: Error | any) {
-                toast.error(error.message || 'Update profile failed');
-                setError(error.message || 'Update profile failed');
+                toast.success('User updated successfully');
+            } catch (err: Error | any) {
+                toast.error(err.message || 'Update failed');
+                setError(err.message || 'Update failed');
             }
         });
-
     };
-    console.log(errors);
+
     return (
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            {/* Profile Image Display */}
+
+            {/* Image Preview */}
             <div className="mb-4">
                 {previewImage ? (
                     <div className="relative w-24 h-24">
                         <img
                             src={previewImage}
-                            alt="Profile Image Preview"
+                            alt="Preview"
                             className="w-24 h-24 rounded-full object-cover"
                         />
                         <Controller
@@ -110,31 +105,26 @@ export default function UpdateUserForm(
                             )}
                         />
                     </div>
-                ) :
-
-                    (
-                        user.imageUrl ? (
-                            <div className="relative w-24 h-24">
-                                <Image
-                                    src={`${process.env.NEXT_PUBLIC_API_BASE_URL}${user.imageUrl}`}
-                                    alt="Profile Image"
-                                    className="w-24 h-24 rounded-full object-cover"
-                                    width={96}
-                                    height={96}
-                                />
-                               
-                            </div>
-                        ) : (
-                            <div className="w-24 h-24 bg-gray-300 rounded-full flex items-center justify-center">
-                                <span className="text-gray-600">No Image</span>
-                            </div>
-                        )
-                    )}
-
+                ) : user.imageUrl ? (
+                    <div className="relative w-24 h-24">
+                        <Image
+                            src={`${process.env.NEXT_PUBLIC_API_BASE_URL}${user.imageUrl}`}
+                            alt="Profile Image"
+                            className="w-24 h-24 rounded-full object-cover"
+                            width={96}
+                            height={96}
+                        />
+                    </div>
+                ) : (
+                    <div className="w-24 h-24 bg-gray-300 rounded-full flex items-center justify-center">
+                        <span className="text-gray-600">No Image</span>
+                    </div>
+                )}
             </div>
-            {/* Profile Image Input */}
-            <div className="mb-4">
-                <label className="block text-sm font-medium mb-1">Profile Image</label>
+
+            {/* Image Input */}
+            <div className="space-y-1">
+                <label className="text-sm font-medium">Profile Image</label>
                 <Controller
                     name="image"
                     control={control}
@@ -147,41 +137,26 @@ export default function UpdateUserForm(
                         />
                     )}
                 />
-                {errors.image && <p className="text-sm text-red-600">{errors.image.message}</p>}
+                {errors.image && <p className="text-xs text-red-600">{errors.image.message}</p>}
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1">
-                    <label className="text-sm font-medium" htmlFor="firstName">First name</label>
-                    <input
-                        id="firstName"
-                        type="text"
-                        autoComplete="given-name"
-                        className="h-10 w-full rounded-md border border-black/10 dark:border-white/15 bg-background px-3 text-sm outline-none focus:border-foreground/40"
-                        {...register("firstName")}
-                        placeholder="Jane"
-                    />
-                    {errors.firstName?.message && (
-                        <p className="text-xs text-red-600">{errors.firstName.message}</p>
-                    )}
-                </div>
-
-                <div className="space-y-1">
-                    <label className="text-sm font-medium" htmlFor="lastName">Last name</label>
-                    <input
-                        id="lastName"
-                        type="text"
-                        autoComplete="family-name"
-                        className="h-10 w-full rounded-md border border-black/10 dark:border-white/15 bg-background px-3 text-sm outline-none focus:border-foreground/40"
-                        {...register("lastName")}
-                        placeholder="Doe"
-                    />
-                    {errors.lastName?.message && (
-                        <p className="text-xs text-red-600">{errors.lastName.message}</p>
-                    )}
-                </div>
+            {/* Full Name */}
+            <div className="space-y-1">
+                <label className="text-sm font-medium" htmlFor="fullName">Full Name</label>
+                <input
+                    id="fullName"
+                    type="text"
+                    autoComplete="name"
+                    className="h-10 w-full rounded-md border border-black/10 dark:border-white/15 bg-background px-3 text-sm outline-none focus:border-foreground/40"
+                    {...register("fullName")}
+                    placeholder="Jane Doe"
+                />
+                {errors.fullName?.message && (
+                    <p className="text-xs text-red-600">{errors.fullName.message}</p>
+                )}
             </div>
 
+            {/* Email */}
             <div className="space-y-1">
                 <label className="text-sm font-medium" htmlFor="email">Email</label>
                 <input
@@ -197,6 +172,7 @@ export default function UpdateUserForm(
                 )}
             </div>
 
+            {/* Username */}
             <div className="space-y-1">
                 <label className="text-sm font-medium" htmlFor="username">Username</label>
                 <input
@@ -205,19 +181,21 @@ export default function UpdateUserForm(
                     autoComplete="username"
                     className="h-10 w-full rounded-md border border-black/10 dark:border-white/15 bg-background px-3 text-sm outline-none focus:border-foreground/40"
                     {...register("username")}
-                    placeholder="Jane Doe"
+                    placeholder="janedoe"
                 />
                 {errors.username?.message && (
                     <p className="text-xs text-red-600">{errors.username.message}</p>
                 )}
             </div>
 
+            {error && <p className="text-sm text-red-600">{error}</p>}
+
             <button
                 type="submit"
                 disabled={isSubmitting || pending}
                 className="h-10 w-full rounded-md bg-foreground text-background text-sm font-semibold hover:opacity-90 disabled:opacity-60"
             >
-                {isSubmitting || pending ? "Updating account..." : "Update account"}
+                {isSubmitting || pending ? "Updating..." : "Update User"}
             </button>
         </form>
     );

@@ -34,8 +34,8 @@ const UserTable = (
         );
 
         // Calculate range of pages to show
-        let startPage = Math.max(1, currentPage - delta);
-        let endPage = Math.min(totalPages, currentPage + delta);
+        const startPage = Math.max(1, currentPage - delta);
+        const endPage = Math.min(totalPages, currentPage + delta);
 
         // Add first page if not in range
         if (startPage > 1) {
@@ -171,7 +171,7 @@ const UserTable = (
                                     </div>
                                 )}
                             </td>
-                            <td className="px-4 py-2 text-sm text-gray-700 dark:text-gray-300">{user.firstName || " " + user.lastName || " "}</td>
+                            <td className="px-4 py-2 text-sm text-gray-700 dark:text-gray-300">{user.fullName}</td>
                             <td className="px-4 py-2 text-sm text-gray-700 dark:text-gray-300">{user.email}</td>
                             <td className="px-4 py-2 text-sm text-gray-700 dark:text-gray-300 text-capitalize">{user.role}</td>
                             <td className="px-4 py-2 text-sm text-gray-700 dark:text-gray-300">

@@ -15,6 +15,7 @@ export const handleRegister = async (data: RegisterData) => {
                 data: response.data
             }
         }
+        
         return {
             success: false,
             message: response.message || 'Registration failed'
