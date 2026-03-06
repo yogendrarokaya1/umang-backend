@@ -70,4 +70,12 @@ export class UserRepository {
         const result = await UserModel.deleteOne({ _id: id });
         return result.deletedCount > 0;
     }
+
+    async updateAdminUser(id: string, data: Record<string, any>): Promise<IUser | null> {
+    return UserModel.findByIdAndUpdate(
+        id,
+        { $set: data },
+        { new: true, runValidators: true }
+    ).select('-password -refreshTokens');
+}
 }

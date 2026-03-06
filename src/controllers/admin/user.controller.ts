@@ -27,6 +27,22 @@ export class AdminUserController {
         }
     };
 
+    // PUT /api/admin/users/:id
+    updateUser = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+        try {
+            const data: Record<string, any> = {};
+            if (req.body.fullName) data.fullName = req.body.fullName;
+            if (req.body.email)    data.email    = req.body.email;
+            if (req.body.username) data.username = req.body.username;
+            if (req.file)          data.imageUrl = `/uploads/${req.file.filename}`;
+
+            const user = await adminUserService.updateUser(req.params.id as string, data);
+            res.status(200).json({ success: true, message: 'User updated', data: user });
+        } catch (err: any) {
+            res.status(err.statusCode || 500).json({ success: false, message: err.message });
+        }
+    };
+
     // DELETE /api/admin/users/:id
     deleteUser = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
         try {

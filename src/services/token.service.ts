@@ -17,12 +17,12 @@ export interface TokenPair {
 
 class TokenService {
     generateTokenPair(payload: AccessTokenPayload): TokenPair {
-        const accessToken = jwt.sign(payload, JWT_SECRET, { expiresIn: '15m' });
+        const accessToken = jwt.sign(payload, JWT_SECRET, { expiresIn: '7d' });
         const refreshToken = jwt.sign({ id: payload.id }, JWT_REFRESH_SECRET, { expiresIn: '7d' });
         return {
             accessToken,
             refreshToken,
-            accessExpiresIn:  15 * 60,
+            accessExpiresIn:  7 * 24 * 60 * 60,
             refreshExpiresIn: 7 * 24 * 60 * 60,
         };
     }

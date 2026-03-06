@@ -19,6 +19,12 @@ export class AdminUserService {
         return user;
     }
 
+    async updateUser(id: string, data: Record<string, any>): Promise<IUser> {
+        const user = await this.userRepository.updateAdminUser(id, data);  // ← updateAdminUser
+        if (!user) throw new HttpError(404, 'User not found');
+        return user;
+    }
+
     async deleteUser(id: string): Promise<void> {
         const deleted = await this.userRepository.deleteUser(id);
         if (!deleted) throw new HttpError(404, 'User not found');
